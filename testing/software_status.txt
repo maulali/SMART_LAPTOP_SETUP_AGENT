@@ -1,0 +1,12 @@
+
+python=installed
+vscode=not_installed
+git=installed
+github_cli=not_installed
+notepad++=installed
+chrome=installed
+postman=not_installed
+nodejs=installed
+mysql_workbench=not_installed
+ssms=not_installed
+pycharm=not_installed

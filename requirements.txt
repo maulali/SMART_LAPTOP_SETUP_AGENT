@@ -1,0 +1,19 @@
+
+# LangGraph
+langgraph
+
+# System information
+psutil
+
+# Windows registry and system operations
+pywin32
+
+# Environment configuration
+python-dotenv
+
+# Data validation and models
+pydantic
+
+# Testing
+pytest
+pytest-mock
