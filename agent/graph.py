@@ -17,8 +17,19 @@ from agent.nodes import (
 def route_after_system_validation(state: LaptopSetupState) -> str:
     if state.get("workflow_status") == "system_ready":
         return "ready"
-
     return "not_ready"
+
+
+def route_after_detection(state: LaptopSetupState) -> str:
+    if state.get("workflow_status") == "failed":
+        return "error"
+    return "success"
+
+
+def route_after_planning(state: LaptopSetupState) -> str:
+    if state.get("workflow_status") == "failed":
+        return "error"
+    return "success"
 
 
 def route_after_approval(state: LaptopSetupState) -> str:
@@ -26,19 +37,15 @@ def route_after_approval(state: LaptopSetupState) -> str:
 
     if approval_status == "approved":
         return "approved"
-
     if approval_status == "not_required":
         return "not_required"
-
     if approval_status == "rejected":
         return "rejected"
-
     return "error"
 
 
 workflow = StateGraph(LaptopSetupState)
 
-# Register workflow nodes
 workflow.add_node("system_info", system_info_node)
 workflow.add_node("system_validation", system_validation_node)
 workflow.add_node("software_detection", software_detection_node)
@@ -48,13 +55,9 @@ workflow.add_node("installation", software_installation_node)
 workflow.add_node("verification", installation_verification_node)
 workflow.add_node("final_report", real_final_report_node)
 
-# Initial workflow
 workflow.add_edge(START, "system_info")
 workflow.add_edge("system_info", "system_validation")
 
-
-
-# Stop workflow if laptop is not ready
 workflow.add_conditional_edges(
     "system_validation",
     route_after_system_validation,
@@ -64,16 +67,30 @@ workflow.add_conditional_edges(
     },
 )
 
-workflow.add_edge("software_detection", "installation_planning")
-workflow.add_edge("installation_planning", "approval")
+workflow.add_conditional_edges(
+    "software_detection",
+    route_after_detection,
+    {
+        "success": "installation_planning",
+        "error": "final_report",
+    },
+)
 
-# Approval routing
+workflow.add_conditional_edges(
+    "installation_planning",
+    route_after_planning,
+    {
+        "success": "approval",
+        "error": "final_report",
+    },
+)
+
 workflow.add_conditional_edges(
     "approval",
     route_after_approval,
     {
         "approved": "installation",
-        "rejected": END,
+        "rejected": "final_report",
         "not_required": "final_report",
         "error": "final_report",
     },
