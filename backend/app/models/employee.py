@@ -46,8 +46,18 @@ class Employee(Base):
 
     is_active: Mapped[bool] = mapped_column(
         Boolean,
-        default=True,
+        default=False,
         nullable=False
+    )
+    
+    activation_token_hash: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
+    activation_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
     created_at: Mapped[datetime] = mapped_column(
