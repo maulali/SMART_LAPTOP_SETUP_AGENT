@@ -6,7 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
-    Integer,
+    Integer,    
     String,
     UniqueConstraint,
 )
@@ -65,7 +65,17 @@ class InstallationProgress(Base):
         nullable=False,
     )
 
+    error_message: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+    )
+
     started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    last_attempt_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )
@@ -81,3 +91,4 @@ class InstallationProgress(Base):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+  
