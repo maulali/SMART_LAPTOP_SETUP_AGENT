@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.schemas.admin import AdminListResponse
 from app.services.admin_service import get_all_admins
+from app.services.admin_service import update_admin
 from app.services.admin_service import get_admin_by_id
 
 from app.database.session import get_db
@@ -9,6 +10,7 @@ from app.security.auth import require_admin
 from app.schemas.admin import (
     AdminCreateRequest,
     AdminCreateResponse,
+    AdminUpdateRequest,
 )
 from app.services.admin_service import create_admin
 
@@ -76,4 +78,25 @@ def get_admin(
 
     return get_admin_by_id(db=db, admin_id=admin_id)
 
+
+
+@router.put(
+    "/{admin_id}",
+    response_model=AdminCreateResponse,
+)
+def update_existing_admin(
+    admin_id: int,
+    payload: AdminUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_admin),
+):
+    update_data = payload.model_dump(exclude_unset=True)
+
+    admin = update_admin(
+        db=db,
+        admin_id=admin_id,
+        update_data=update_data,
+    )
+
+    return admin
 

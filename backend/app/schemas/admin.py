@@ -17,3 +17,10 @@ class AdminCreateResponse(BaseModel):
 class AdminListResponse(BaseModel):
     admins: list[AdminCreateResponse]
     total: int
+
+
+
+class AdminUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    email: EmailStr | None = None
+    is_active: bool | None = None

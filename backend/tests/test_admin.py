@@ -10,6 +10,7 @@ from app.services.admin_service import create_admin
 from app.schemas.admin import AdminListResponse
 from app.services.admin_service import get_all_admins
 from app.services.admin_service import get_admin_by_id
+from app.services.admin_service import update_admin
 
 
 
@@ -162,6 +163,129 @@ def test_get_admin_by_id_not_found():
     assert exc.value.status_code == 404
     assert exc.value.detail == "Admin not found"
 
+
+
+def test_update_admin_success():
+    admin = Admin(
+        id=2,
+        name="Old Name",
+        email="old@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = admin
+
+    result = update_admin(
+        db=db,
+        admin_id=2,
+        update_data={"name": "New Name", "is_active": False},
+    )
+
+    assert result.name == "New Name"
+    assert result.is_active is False
+    db.commit.assert_called_once()
+    db.refresh.assert_called_once_with(admin)
+
+def test_update_admin_email_normalized():
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="old@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.side_effect = [
+        admin,
+        None,
+    ]
+
+    result = update_admin(
+        db=db,
+        admin_id=2,
+        update_data={"email": " NEW@EXAMPLE.COM "},
+    )
+
+    assert result.email == "new@example.com"
+    db.commit.assert_called_once()
+
+def test_update_admin_not_found():
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = None
+
+    with pytest.raises(HTTPException) as exc:
+        update_admin(db, 999, {"name": "New Name"})
+
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Admin not found"
+
+def test_update_admin_no_fields():
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="test@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = admin
+
+    with pytest.raises(HTTPException) as exc:
+        update_admin(db, 2, {})
+
+    assert exc.value.status_code == 400
+    assert exc.value.detail == "No fields provided for update"
+
+def test_update_admin_duplicate_email():
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="old@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    existing_admin = Admin(
+        id=3,
+        name="Existing Admin",
+        email="taken@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.side_effect = [
+        admin,
+        existing_admin,
+    ]
+
+    with pytest.raises(HTTPException) as exc:
+        update_admin(db, 2, {"email": "taken@example.com"})
+
+    assert exc.value.status_code == 409
+    assert exc.value.detail == "Admin with this email already exists"
+
+def test_update_admin_null_value():
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="test@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = admin
+
+    with pytest.raises(HTTPException) as exc:
+        update_admin(db, 2, {"name": None})
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail == "Update fields cannot be null"
 
 
 

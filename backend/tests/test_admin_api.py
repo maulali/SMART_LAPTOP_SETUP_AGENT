@@ -261,3 +261,197 @@ def test_get_admin_not_found():
         assert response.json()["detail"] == "Admin not found"
     finally:
         app.dependency_overrides.clear()
+
+
+
+
+
+def test_update_admin_without_token():
+    response = client.put(
+        "/api/admin/2",
+        json={"name": "Updated Admin"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_update_admin_with_employee_access():
+    employee_user = {
+        "id": 10,
+        "user_type": "employee",
+        "user": MagicMock(),
+    }
+
+    app.dependency_overrides[get_current_user] = lambda: employee_user
+
+    try:
+        response = client.put(
+            "/api/admin/2",
+            json={"name": "Updated Admin"},
+        )
+
+        assert response.status_code == 403
+
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_update_admin_with_admin_access():
+    from app.models.admin import Admin
+
+    admin_user = {
+        "id": 1,
+        "user_type": "admin",
+        "user": MagicMock(),
+    }
+
+    admin = Admin(
+        id=2,
+        name="Old Name",
+        email="old@example.com",
+        password_hash="secret-hash",
+        is_active=True,
+    )
+
+    mock_db = MagicMock()
+
+    def override_get_db():
+        yield mock_db
+
+    mock_db.query.return_value.filter.return_value.first.return_value = admin
+
+    app.dependency_overrides[get_current_user] = lambda: admin_user
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        response = client.put(
+            "/api/admin/2",
+            json={"name": "Updated Name", "is_active": False},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["name"] == "Updated Name"
+        assert response.json()["is_active"] is False
+        assert "password_hash" not in response.json()
+
+        mock_db.commit.assert_called_once()
+
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_update_admin_not_found():
+    admin_user = {
+        "id": 1,
+        "user_type": "admin",
+        "user": MagicMock(),
+    }
+
+    mock_db = MagicMock()
+
+    def override_get_db():
+        yield mock_db
+
+    mock_db.query.return_value.filter.return_value.first.return_value = None
+
+    app.dependency_overrides[get_current_user] = lambda: admin_user
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        response = client.put(
+            "/api/admin/999",
+            json={"name": "Updated Name"},
+        )
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Admin not found"
+
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_update_admin_duplicate_email():
+    from app.models.admin import Admin
+
+    admin_user = {
+        "id": 1,
+        "user_type": "admin",
+        "user": MagicMock(),
+    }
+
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="old@example.com",
+        password_hash="secret-hash",
+        is_active=True,
+    )
+
+    existing_admin = Admin(
+        id=3,
+        name="Existing Admin",
+        email="taken@example.com",
+        password_hash="secret-hash",
+        is_active=True,
+    )
+
+    mock_db = MagicMock()
+
+    def override_get_db():
+        yield mock_db
+
+    mock_db.query.return_value.filter.return_value.first.side_effect = [
+        admin,
+        existing_admin,
+    ]
+
+    app.dependency_overrides[get_current_user] = lambda: admin_user
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        response = client.put(
+            "/api/admin/2",
+            json={"email": "taken@example.com"},
+        )
+
+        assert response.status_code == 409
+        assert response.json()["detail"] == (
+            "Admin with this email already exists"
+        )
+
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_update_admin_empty_payload():
+    admin_user = {
+        "id": 1,
+        "user_type": "admin",
+        "user": MagicMock(),
+    }
+
+    mock_db = MagicMock()
+
+    def override_get_db():
+        yield mock_db
+
+    mock_db.query.return_value.filter.return_value.first.return_value = (
+        MagicMock()
+    )
+
+    app.dependency_overrides[get_current_user] = lambda: admin_user
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        response = client.put(
+            "/api/admin/2",
+            json={},
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == (
+            "No fields provided for update"
+        )
+
+    finally:
+        app.dependency_overrides.clear()
