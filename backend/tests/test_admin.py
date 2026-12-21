@@ -7,6 +7,10 @@ from app.models.admin import Admin
 from app.schemas.admin import AdminCreateResponse
 from app.security.password import verify_password
 from app.services.admin_service import create_admin
+from app.schemas.admin import AdminListResponse
+from app.services.admin_service import get_all_admins
+from app.services.admin_service import get_admin_by_id
+
 
 
 def test_create_admin_success():
@@ -83,3 +87,82 @@ def test_admin_response_excludes_password():
     assert "password" not in response_data
     assert "password_hash" not in response_data
     assert response_data["email"] == "newadmin@company.com"
+
+
+
+
+def test_get_all_admins_success():
+    admin1 = Admin(
+        id=1,
+        name="Admin One",
+        email="admin1@example.com",
+        password_hash="hash1",
+        is_active=True,
+    )
+
+    admin2 = Admin(
+        id=2,
+        name="Admin Two",
+        email="admin2@example.com",
+        password_hash="hash2",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.order_by.return_value.all.return_value = [
+        admin1,
+        admin2,
+    ]
+
+    result = get_all_admins(db)
+
+    assert result["total"] == 2
+    assert len(result["admins"]) == 2
+    assert result["admins"][0].email == "admin1@example.com"
+    assert result["admins"][1].email == "admin2@example.com"
+
+
+def test_get_all_admins_empty():
+    db = MagicMock()
+    db.query.return_value.order_by.return_value.all.return_value = []
+
+    result = get_all_admins(db)
+
+    assert result["total"] == 0
+    assert result["admins"] == []
+
+
+
+def test_get_admin_by_id_success():
+    admin = Admin(
+        id=2,
+        name="Test Admin",
+        email="test@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+    )
+
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = admin
+
+    result = get_admin_by_id(db=db, admin_id=2)
+
+    assert result.id == 2
+    assert result.name == "Test Admin"
+    assert result.email == "test@example.com"
+
+
+def test_get_admin_by_id_not_found():
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = None
+
+    with pytest.raises(HTTPException) as exc:
+        get_admin_by_id(db=db, admin_id=999)
+
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Admin not found"
+
+
+
+
+

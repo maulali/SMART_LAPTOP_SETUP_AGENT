@@ -1,5 +1,8 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
+from app.schemas.admin import AdminListResponse
+from app.services.admin_service import get_all_admins
+from app.services.admin_service import get_admin_by_id
 
 from app.database.session import get_db
 from app.security.auth import require_admin
@@ -49,3 +52,28 @@ def admin_profile(
         "email": admin.email,
         "user_type": current_user["user_type"],
     }
+
+
+@router.get(
+    "/",
+    response_model=AdminListResponse,
+)
+def list_admins(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_admin),
+):
+    return get_all_admins(db)
+
+
+
+@router.get("/{admin_id}", response_model=AdminCreateResponse)
+def get_admin(
+    admin_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_admin),
+):
+
+
+    return get_admin_by_id(db=db, admin_id=admin_id)
+
+

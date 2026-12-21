@@ -12,3 +12,8 @@ class AdminCreateResponse(BaseModel):
     name: str
     email: EmailStr
     is_active: bool
+
+
+class AdminListResponse(BaseModel):
+    admins: list[AdminCreateResponse]
+    total: int

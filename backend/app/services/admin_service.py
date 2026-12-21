@@ -41,3 +41,33 @@ def create_admin(
     except Exception:
         db.rollback()
         raise
+
+
+
+
+def get_all_admins(db: Session):
+    admins = (
+        db.query(Admin)
+        .order_by(Admin.id.asc())
+        .all()
+    )
+
+    return {
+        "admins": admins,
+        "total": len(admins),
+    }
+
+def get_admin_by_id(db: Session, admin_id: int):
+    admin = (
+        db.query(Admin)
+        .filter(Admin.id == admin_id)
+        .first()
+    )
+
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Admin not found",
+        )
+
+    return admin
