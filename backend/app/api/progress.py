@@ -56,6 +56,7 @@ def get_employee_progress(
                 "is_skipped": item.is_skipped,
                 "status": item.status,
 		"retry_count": item.retry_count,
+        	"error_message": item.error_message,
 		"started_at": item.started_at,
 		"last_attempt_at": item.last_attempt_at,
 		"completed_at": item.completed_at,
@@ -87,6 +88,7 @@ def update_progress_api(
         software_id=payload.software_id,
         new_status=payload.status,
         is_skipped=payload.is_skipped,
+        error_message=payload.error_message,
     )
 
     return progress

@@ -25,6 +25,7 @@ def update_installation_progress(
     software_id: int,
     new_status: str,
     is_skipped: bool = False,
+    error_message: str | None = None,
 ):
     if new_status not in ALLOWED_STATUSES:
         raise HTTPException(
@@ -36,6 +37,12 @@ def update_installation_progress(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Skipped software must have completed status",
+        )
+
+    if error_message and new_status != "failed":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Error message is only allowed for failed installations",
         )
 
     progress = db.scalar(
@@ -70,6 +77,7 @@ def update_installation_progress(
             progress.started_at = now
 
         progress.last_attempt_at = now
+        progress.error_message = None
 
     elif new_status == "failed":
         if progress.retry_count >= MAX_RETRIES:
@@ -79,9 +87,11 @@ def update_installation_progress(
             )
 
         progress.retry_count += 1
+        progress.error_message = error_message.strip() if error_message else None
 
     elif new_status == "completed":
         progress.completed_at = datetime.now(timezone.utc)
+        progress.error_message = None
 
     progress.status = new_status
     progress.is_skipped = is_skipped
