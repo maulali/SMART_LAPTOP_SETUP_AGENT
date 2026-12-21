@@ -65,11 +65,15 @@ def update_installation_progress(
         )
 
     if new_status == "started":
-        if progress.status == "failed" and progress.retry_count >= MAX_RETRIES:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Maximum retry limit reached",
-            )
+        # Increment retry count only when restarting after failure.
+        if progress.status == "failed":
+            if progress.retry_count >= MAX_RETRIES:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Maximum retry limit reached",
+                )
+
+            progress.retry_count += 1
 
         now = datetime.now(timezone.utc)
 
@@ -80,14 +84,10 @@ def update_installation_progress(
         progress.error_message = None
 
     elif new_status == "failed":
-        if progress.retry_count >= MAX_RETRIES:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Maximum retry limit reached",
-            )
-
-        progress.retry_count += 1
-        progress.error_message = error_message.strip() if error_message else None
+        # A failed attempt does not itself increment retry_count.
+        progress.error_message = (
+            error_message.strip() if error_message else None
+        )
 
     elif new_status == "completed":
         progress.completed_at = datetime.now(timezone.utc)

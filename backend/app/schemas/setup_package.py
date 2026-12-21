@@ -30,3 +30,13 @@ class SetupPackageCreateResponse(BaseModel):
     employee_name: str
     role: str
     software: list[SoftwareInPackageResponse]
+
+class InstallerPackageDetailsResponse(BaseModel):
+    package_id: int
+    package_version: str
+    employee_id: int
+    emp_id: str
+    employee_name: str
+    role: str
+    expires_at: datetime
+    software: list[SoftwareInPackageResponse]
